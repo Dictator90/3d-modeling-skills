@@ -1,0 +1,110 @@
+{
+  "Reference-Accurate 3D": {
+    "meshes": 154,
+    "triangles": 205840,
+    "nonmanifold": 0,
+    "degenerate": 0,
+    "self_pairs": 0,
+    "lift_failed_samples": 0,
+    "front": {
+      "full": {
+        "iou": 0.92482,
+        "mean": 9.52,
+        "p90": 18.79
+      },
+      "receiver": {
+        "iou": 0.84318,
+        "mean": 10.28,
+        "p90": 18.38
+      },
+      "local_receiver": {
+        "iou": 0.85777,
+        "mean": 9.28,
+        "p90": 15.81
+      },
+      "receiver_xy_shift_px": [
+        0,
+        -5
+      ],
+      "cropped_mask": false
+    },
+    "rear": {
+      "full": {
+        "iou": 0.76448,
+        "mean": 16.35,
+        "p90": 30.36
+      },
+      "receiver": {
+        "iou": 0.49621,
+        "mean": 20.31,
+        "p90": 31.62
+      },
+      "local_receiver": {
+        "iou": 0.89742,
+        "mean": 3.4,
+        "p90": 8.25
+      },
+      "receiver_xy_shift_px": [
+        -1,
+        -29
+      ],
+      "cropped_mask": false
+    },
+    "key_center_rmse_px": 16.15,
+    "meshes_with_uv": 38
+  },
+  "Other": {
+    "meshes": 78,
+    "triangles": 71774,
+    "nonmanifold": 178,
+    "degenerate": 5,
+    "self_pairs": 1091,
+    "lift_failed_samples": 0,
+    "front": {
+      "full": {
+        "iou": 0.85866,
+        "mean": 19.11,
+        "p90": 44.0
+      },
+      "receiver": {
+        "iou": 0.61271,
+        "mean": 30.2,
+        "p90": 48.78
+      },
+      "local_receiver": {
+        "iou": 0.9093,
+        "mean": 5.92,
+        "p90": 16.28
+      },
+      "receiver_xy_shift_px": [
+        0,
+        -39
+      ],
+      "cropped_mask": false
+    },
+    "rear": {
+      "full": {
+        "iou": 0.71006,
+        "mean": 20.89,
+        "p90": 52.5
+      },
+      "receiver": {
+        "iou": 0.3217,
+        "mean": 28.7,
+        "p90": 53.18
+      },
+      "local_receiver": {
+        "iou": 0.86776,
+        "mean": 4.62,
+        "p90": 9.22
+      },
+      "receiver_xy_shift_px": [
+        -1,
+        -49
+      ],
+      "cropped_mask": false
+    },
+    "key_center_rmse_px": 12.73,
+    "meshes_with_uv": 63
+  }
+}

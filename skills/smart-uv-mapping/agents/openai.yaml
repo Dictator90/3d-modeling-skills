@@ -1,0 +1,6 @@
+interface:
+  display_name: "Smart UV Mapping"
+  short_description: "Pack UVs and reuse matching surfaces safely"
+  default_prompt: "Use $smart-uv-mapping to plan UV reuse, pack the atlas and report unintended overlaps."
+policy:
+  allow_implicit_invocation: true

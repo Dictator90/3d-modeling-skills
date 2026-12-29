@@ -1,0 +1,8 @@
+interface:
+  display_name: "Reference-Accurate 3D"
+  short_description: "Model from references and verify each revision"
+  default_prompt: "Use $reference-accurate-3d to match a 3D model to my references and show which features still differ."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  allow_implicit_invocation: true

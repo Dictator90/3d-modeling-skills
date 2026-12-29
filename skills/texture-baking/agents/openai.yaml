@@ -1,0 +1,6 @@
+interface:
+  display_name: "Texture Baking"
+  short_description: "Project high-poly detail onto a low-poly mesh"
+  default_prompt: "Use $texture-baking to bake tangent normals, base color and packed ORM maps onto my frozen low-poly mesh."
+policy:
+  allow_implicit_invocation: true

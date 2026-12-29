@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "3d-modeling-skills",
+  "version": "0.3.1",
+  "repository": "https://github.com/Dictator90/3d-modeling-skills",
+  "description": "Model from references and build, bake or inspect static GLB assets for mobile, desktop, cinematic and 3D printing workflows.",
+  "keywords": [
+    "3d",
+    "blender",
+    "modeling",
+    "reference",
+    "mesh",
+    "quality-assurance",
+    "low-poly",
+    "uv",
+    "baking",
+    "pbr",
+    "lod"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "3D Modeling Skills",
+        "shortDescription": "Model, bake and check assets",
+        "longDescription": "Create editable Blender models from reference images. Build low-poly variants, reuse UV layouts, bake tangent normals and packed PBR maps, and compare the exported meshes under matched lighting.",
+        "category": "Creativity",
+        "capabilities": [],
+        "brandColor": "#318586",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/icon.png",
+        "defaultPrompt": [
+          "Build an editable Blender model from these photos and identify surfaces you had to infer.",
+          "Check my tools and choose a profile for this asset. Create a baked mobile version and verify the exported GLB.",
+          "Review UV reuse and check geometry, materials and moving parts after GLB export."
+        ]
+      }
+    }
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Maksim Bezvodinskikh"
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Low Poly Modeling"
+  short_description: "Build editable LODs from a detailed master"
+  default_prompt: "Use $low-poly-modeling to make separate low-poly versions from my master and verify the exported triangle counts."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Reference-Accurate 3D</title>
+  <rect width="512" height="512" rx="111" fill="#112129"/>
+  <g fill="none" stroke="#f1bb75" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M75 143V78h65M372 78h65v65M75 369v65h65M372 434h65v-65"/>
+  </g>
+  <path d="M256 92 407 176 256 260 105 176Z" fill="#fff3da"/>
+  <path d="M104 198 246 278V437L104 356Z" fill="#59c7be"/>
+  <path d="M408 198 266 278V437L408 356Z" fill="#318586"/>
+</svg>

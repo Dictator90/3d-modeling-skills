@@ -1,0 +1,20 @@
+{
+  "name": "modeling-tools",
+  "interface": {
+    "displayName": "3D Modeling Tools"
+  },
+  "plugins": [
+    {
+      "name": "3d-modeling-skills",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    }
+  ]
+}

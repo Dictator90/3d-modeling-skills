@@ -1,0 +1,30 @@
+{
+  "mobile": {
+    "triangles": 5000,
+    "resolution": 1024,
+    "samples": 8,
+    "format": "GLB",
+    "focus": "Preserve silhouette and moving interfaces. Reuse atlases and verify target-device performance."
+  },
+  "desktop": {
+    "triangles": 20000,
+    "resolution": 2048,
+    "samples": 16,
+    "format": "GLB",
+    "focus": "Protect bevels, close-up seams and pivots. Check mip transitions."
+  },
+  "cinematic": {
+    "triangles": 150000,
+    "resolution": 4096,
+    "samples": 32,
+    "format": "GLB",
+    "focus": "Retain hero surface transitions. Review close-ups before deciding whether to simplify."
+  },
+  "3d-printing": {
+    "triangles": null,
+    "resolution": null,
+    "samples": null,
+    "format": "STL",
+    "focus": "Use millimeters. Review walls, clearances, supports and slicer results. Do not bake textures."
+  }
+}

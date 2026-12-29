@@ -1,0 +1,39 @@
+---
+name: smart-uv-mapping
+description: Plan and pack Blender UV layouts for baked or tiled textures. Use to identify stackable parts, choose seam placement and texel density, create trim layouts and audit UV coverage before baking.
+---
+
+# Smart UV Mapping
+
+For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+
+## Plan reuse before cutting seams
+
+- Classify each surface as unique, repeating, mirrored or tiled. Share an island only when all sampled channels can be shared. For repeated hardware, bake one representative. Store the copy-to-source map. Exclude duplicates from projection and occupancy checks.
+- Opposite sides can share wood grain if orientation and scale agree. Keep the same grain direction along the length of a board. Mirror text, wear, logos and asymmetric normals only when the design calls for it. Rotated or mirrored copies require a tangent-handedness check after engine import.
+- If only the color repeats, keep the unique normal or occlusion on a separate layout or use a tiling detail layer. A shared albedo does not justify sharing a contact shadow. Use decals for unique marks if feasible.
+- For trim sheets align the long axis with the repeat direction. Allow wrap only on repeatable tiles. For baked lighting supply a separate, unique, padded layout in 0–1 when required. Never copy a stacked channel as a lightmap.
+
+## Layout and checks
+
+1. Estimate required pixels from the closest viewing distance. Divide visible pixel span by physical length to get a starting pixels-per-unit target. Increase density on readable labels, reduce it under the base. Measure world-space area with transforms accounted for.
+2. Split shading discontinuities, hide cuts and straighten repeated strips. Use a longitudinal cut plus end caps on tubes. Split a long strip at stable intervals. Check a numbered grid for stretch, orientation and folded triangles.
+3. Pack only the distinct representatives. Choose gutter and dilation for the smallest tested mip. Check actual spacing after packing, including borders. If thin islands have no covered texels, enlarge them or change the layout.
+4. In Blender use [atlas.py](scripts/atlas.py) on clean copies. Use the same triangle order for each repeated part. The automatic projection is a starting point for rigid pieces. Supply manually unwrapped objects in `prepared`.
+5. Check [coverage.py](scripts/coverage.py) before projection. It samples triangle interiors at texel centers. Record sampled conflicts, geometric area and occupied pixels separately. Subpixel overlaps and gaps require a separate geometric or visual check. Check the final export again after intentional reuse.
+
+```python
+import runpy
+atlas = runpy.run_path(str(skill_dir / "scripts" / "atlas.py"))
+coverage = runpy.run_path(str(skill_dir / "scripts" / "coverage.py"))
+atlas["pack"](representatives, resolution=1024, gutter=5, prepared=custom_strips)
+owners, audit = coverage["ownership"](representatives, 1024)
+if audit["conflict_pixels"]:
+    raise ValueError("Inspect unexpected overlaps before projection")
+# Assign to a separate copy excluded from the bake.
+atlas["reuse"](representative, translated_copy)
+```
+
+The reuse helper checks positions and corner order for translated copies. Confirm material equivalence and shading manually. Hand the isolated representatives and their source groups to $texture-baking.
+
+Freeze representative triangles before making translated mesh copies. Clone the frozen data and apply the translation instead of triangulating matching n-gons independently. If copies already exist, validate the topology and world transform, then compare the final diagonals and tangent handedness before signing off.

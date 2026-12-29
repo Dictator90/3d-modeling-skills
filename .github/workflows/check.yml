@@ -1,0 +1,49 @@
+name: Test modeling workflows
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install numerical dependencies
+        run: "python -m pip install --only-binary=:all: -r requirements.txt"
+      - name: Blender for Linux
+        if: runner.os == 'Linux'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender5.2/blender-5.2.2-linux-x64.tar.xz -o blender.tar.xz
+          echo "84098912789dc450e95697c4184fb8a90acbe5111c2ba4aede3fecb57806a168  blender.tar.xz" | sha256sum -c -
+          tar -xf blender.tar.xz
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-5.2.2-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Blender for Apple silicon
+        if: runner.os == 'macOS'
+        run: |
+          cd "$RUNNER_TEMP"
+          test "$(uname -m)" = arm64
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender5.2/blender-5.2.2-macos-arm64.dmg -o blender.dmg
+          echo "dc4125399b8bfefe283cc1624d6cfc7809d1cac20ace51072127eb371f31f210  blender.dmg" | shasum -a 256 -c -
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mount" blender.dmg
+          ditto "$RUNNER_TEMP/mount/Blender.app" "$RUNNER_TEMP/Blender.app"
+          hdiutil detach "$RUNNER_TEMP/mount"
+          echo "BLENDER_BIN=$RUNNER_TEMP/Blender.app/Contents/MacOS/Blender" >> "$GITHUB_ENV"
+      - name: Blender for Windows
+        if: runner.os == 'Windows'
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          Invoke-WebRequest https://download.blender.org/release/Blender5.2/blender-5.2.2-windows-x64.zip -OutFile blender.zip
+          if ((Get-FileHash blender.zip).Hash -ne '3849d17a682cba006075aaa3f3597ecb5c9c30ec31035b2e092c53e40679b535') { throw 'Checksum mismatch' }
+          Expand-Archive blender.zip -DestinationPath .
+          "BLENDER_BIN=$env:RUNNER_TEMP/blender-5.2.2-windows-x64/blender.exe" | Out-File $env:GITHUB_ENV -Append
+      - run: python -B tools/check.py

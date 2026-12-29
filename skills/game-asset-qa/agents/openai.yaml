@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Asset QA"
+  short_description: "Check exported meshes, maps and clearances"
+  default_prompt: "Use $game-asset-qa to audit my exported model against the master and show any remaining issues."
+policy:
+  allow_implicit_invocation: true

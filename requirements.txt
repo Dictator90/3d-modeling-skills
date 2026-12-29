@@ -1,0 +1,4 @@
+# Tested with Python 3.12. The Blender script uses Blender’s bundled Python.
+numpy==2.5.5
+scipy==1.18.1
+Pillow==13.0.0
