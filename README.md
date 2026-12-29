@@ -37,7 +37,7 @@ The optional numerical tools can be installed into a **new** environment outside
 
 ![Three automatic builds from the same phone under identical lighting](docs/images/backend-front.png)
 
-At a 10,000-triangle cap, Blender retained 99.66% front silhouette IoU. The portable Meshoptimizer route retained 99.55% and built the asset in 14.80 seconds on the test PC. [Inspect surface errors, timing limits and close-ups](docs/backend-study.md).
+Version 0.5.0 adds [detail-aware optimization](docs/detail-budget.md) to both workers. At the same 10,000-triangle cap, the Python build improved cord silhouette IoU from 84.45% to 97.39%. Blender reached 98.35%. These are local measurements on one asset. [Inspect the renders, wireframes, surface errors and limitations](docs/backend-study.md).
 
 ## High poly to baked meshes
 

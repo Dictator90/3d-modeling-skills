@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "3d-modeling-skills",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "repository": "https://github.com/Dictator90/3d-modeling-skills",
   "description": "Build 3D assets from references, optimize meshes, unwrap UVs, bake PBR maps and check exports with or without Blender.",
   "keywords": [

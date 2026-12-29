@@ -7,6 +7,7 @@ import sys
 import time
 import numpy as np
 import trimesh
+import detail_budget
 from portable_mesh import load, simplify, stats, unwrap
 from portable_bake import bake
 from preflight import inspect_input
@@ -147,6 +148,7 @@ def build(job, out):
     size = cfg["resolution"]
     scale = float(np.max(np.ptp(master["bounds"], axis=0)))
     paired = task == "bake"
+    grouped = None
     if paired:
         from portable_mesh import clean
 
@@ -157,15 +159,25 @@ def build(job, out):
         if not np.allclose(master["bounds"], stats(low)["bounds"], rtol=0, atol=0.04 * scale):
             raise ValueError("Align the source and target before projection.")
     else:
-        sources = high
-        low, report["simplifier"] = simplify(high, cfg["triangles"], job.get("simplifier", "auto"))
+        grouped = detail_budget.projection_groups(
+            [(np.asarray(m.vertices), np.asarray(m.faces)) for m in high],
+            [m.metadata["part"] for m in high],
+            cfg["triangles"],
+            size,
+            report,
+            job.get("keep_parts", False),
+        )
+        sources = [high[g[0]] for g in grouped]
+        low, report["simplifier"] = simplify(
+            sources, cfg["triangles"], job.get("simplifier", "auto"), report
+        )
     target = report["target"] = stats(low)
     if target["triangles"] > cfg["triangles"] or target["degenerate"]:
         raise ValueError("Triangle budget or geometry check failed")
     print("Preparing atlas", flush=True)
     mapped, pack = unwrap(low, size, max(2, size // 256))
     print("Baking maps", flush=True)
-    report["uv"] = {**pack, **bake(high, mapped, out, size, cfg["samples"], scale, paired)}
+    report["uv"] = {**pack, **bake(high, mapped, out, size, cfg["samples"], scale, paired, grouped)}
     path = out / "model.glb"
     write_glb(path, mapped, [m.metadata["part"] for m in sources])
     doc = inspect_input(path)

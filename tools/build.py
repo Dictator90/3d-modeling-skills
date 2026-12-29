@@ -12,6 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def script(skill,name):
     return runpy.run_path(str(ROOT/"skills"/skill/"scripts"/(name+".py")))
 
+detail=runpy.run_path(str(ROOT/"tools/detail_budget.py"))
 inspect_input=runpy.run_path(str(ROOT/"tools/preflight.py"))["inspect_input"]
 qa=script("game-asset-qa","inspect_asset")
 low=script("low-poly-modeling","prepare")
@@ -59,7 +60,17 @@ def load(path):
     return meshes
 
 
-def reduce(source,budget):
+def arrays(obj):
+    m=obj.data
+    m.calc_loop_triangles()
+    v=np.empty(len(m.vertices)*3,np.float32)
+    f=np.empty(len(m.loop_triangles)*3,np.int32)
+    m.vertices.foreach_get("co",v)
+    m.loop_triangles.foreach_get("vertices",f)
+    return v.reshape(-1,3).astype(float),f.reshape(-1,3)
+
+
+def reduce(source,budget,report):
     # glTF splits vertices along UVs, hard edges and material boundaries.
     # Join coincident corners on reduction copies only.
     clean=[]
@@ -77,32 +88,46 @@ def reduce(source,budget):
         obj.data.update()
         clean.append(obj)
     source=clean
-    tris=sum(len(o.data.polygons) for o in source)
-    ratio=min(1.,budget/tris)
+    info=[detail["profile"](*arrays(o)) for o in source]
+    remaining=budget
     for _ in range(6):
         result=[]
-        for original in source:
+        limits=detail["allocate"](info,remaining)
+        decisions=[]
+        for original,row,n in zip(source,info,limits):
             o=original.copy()
             o.data=original.data.copy()
             bpy.context.scene.collection.objects.link(o)
-            if ratio<1:
+            sweep=detail["rebuild"](row,n)
+            if sweep is not None:
+                v,f=sweep
+                o.data.clear_geometry()
+                o.data.from_pydata(v.tolist(),[],f.tolist())
+                o.data.update()
+                for face in o.data.polygons:
+                    face.use_smooth=True
+            elif n<row["count"]:
                 atlas["select"]([o])
                 mod=o.modifiers.new("Budget","DECIMATE")
-                mod.ratio=min(1.,max(ratio,12./len(o.data.polygons)))
+                mod.ratio=min(1.,(n+.1)/row["count"])
                 mod.use_collapse_triangulate=True
                 bpy.ops.object.modifier_apply(modifier=mod.name)
             if not len(o.data.polygons):
                 raise ValueError("A part collapsed. Increase budget or simplify manually.")
+            decisions.append(detail["record"](o.name,row,n,len(o.data.polygons),sweep is not None))
             result.append(o)
         actual=qa["mesh_report"](result)["triangles"]
         if actual<=budget:
+            for original,reduced,entry in zip(source,result,decisions):
+                detail["audit"](arrays(original),arrays(reduced),entry)
             for obj in clean:
                 mesh=obj.data
                 bpy.data.objects.remove(obj,do_unlink=True)
                 if not mesh.users:
                     bpy.data.meshes.remove(mesh)
+            report["detail_budget"]=decisions
             return result
-        ratio*=.98*budget/actual
+        remaining-=actual-budget+2
         for o in result:
             bpy.data.objects.remove(o,do_unlink=True)
     raise ValueError("Cannot preserve all parts under this budget. Use a guided rebuild.")
@@ -148,7 +173,12 @@ def build(job,out):
     inspect_input(paths[0],project_materials=True)
     high=load(paths[0])
     source=qa["mesh_report"](high)
-    targets=load(paths[1]) if task=="bake" else reduce(high,cfg["triangles"])
+    if task=="bake":
+        targets=load(paths[1])
+    else:
+        grouped=detail["projection_groups"]([arrays(o) for o in high],[o.name for o in high],
+            cfg["triangles"],cfg["resolution"],report,job.get("keep_parts",False))
+        targets=reduce([high[g[0]] for g in grouped],cfg["triangles"],report)
     for obj in targets:
         while obj.data.uv_layers:
             obj.data.uv_layers.remove(obj.data.uv_layers[0])
@@ -163,7 +193,11 @@ def build(job,out):
     report["budget"]=low["inventory"](targets,cfg["triangles"])
     split=set()
     owners,stats=coverage["ownership"](targets,size,split)
-    if split:
+    repaired=0
+    for attempt in range(5):
+        if not split:
+            break
+        repaired+=len(split)
         # Project each folded triangle onto its own plane and separate it
         # from the original island before asking Blender to repack.
         for serial,(i,face) in enumerate(sorted(split)):
@@ -178,8 +212,11 @@ def build(job,out):
             for loop,(x,y) in zip(poly.loop_indices,[(0,0),((b-a).length,0),((c-a).dot(axis),up)]):
                 mesh.uv_layers.active.data[loop].uv=(3+serial*3+x/scale,y/scale)
         atlas["pack"](targets,size,gutter,prepared=targets)
-        owners,stats=coverage["ownership"](targets,size)
-    report["reprojected_faces"]=len(split)
+        split=set()
+        owners,stats=coverage["ownership"](targets,size,split)
+    if split:
+        raise ValueError("Unresolved folded or overlapping UVs after five repacks")
+    report["reprojected_faces"]=repaired
     report["uv"]=stats
     seen=set(owners[owners>=0])
     missing=[o.name for i,o in enumerate(targets) if i not in seen]
@@ -194,7 +231,7 @@ def build(job,out):
             raise ValueError("The high and low inputs must be aligned at the same scale")
         groups=[[*high,*targets]]
     else:
-        groups=[[a,b] for a,b in zip(high,targets)]
+        groups=[[*[high[i] for i in g],target] for g,target in zip(grouped,targets)]
     snap=baker["isolate"](groups,distance=scale,**rays)
     temp=[]
     for o in targets:

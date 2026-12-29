@@ -104,7 +104,7 @@ def occlusion(source, points, normals, distance, samples):
     return 1 - result / samples
 
 
-def project(target, high, indices, weights, scale, samples, tree):
+def project(target, high, indices, weights, scale, samples, tree, relief=False):
     mesh, _, n, t = target
     corners = mesh.faces[indices]
 
@@ -121,6 +121,22 @@ def project(target, high, indices, weights, scale, samples, tree):
         np.ascontiguousarray(high.vertices, dtype=float),
         np.ascontiguousarray(high.faces, dtype=np.int32),
     )
+    if relief:
+        # A nearest-point lookup alone would see the cap underneath the relief.
+        scene = pcu.RayMeshIntersector(
+            np.ascontiguousarray(high.vertices, dtype=float),
+            np.ascontiguousarray(high.faces, dtype=np.int32),
+        )
+        hit, bary, depth = scene.intersect_rays(
+            np.ascontiguousarray(pts + normal * 0.012 * scale),
+            np.ascontiguousarray(-normal),
+            0.0,
+            0.024 * scale,
+        )
+        hit, depth = hit.ravel(), depth.ravel()
+        use = (hit >= tree[1][1]) & (depth <= 0.024 * scale)
+        ids[use], bc[use] = hit[use], bary[use]
+        distance[use] = abs(depth[use] - 0.012 * scale)
     if not np.isfinite(bc).all() or np.max(distance) > 0.04 * scale:
         raise ValueError("Surface outside projection range. Check alignment and triangle budget.")
     hits = np.einsum("ij,ijk->ik", bc, high.triangles[ids])
@@ -142,13 +158,13 @@ def project(target, high, indices, weights, scale, samples, tree):
     return np.column_stack([colors, 0.5 + 0.5 * ts, ao, mr]), float(np.max(distance))
 
 
-def bake(high, targets, out, size, samples, scale, paired):
+def bake(high, targets, out, size, samples, scale, paired, grouped=None):
     owner = np.full((size, size), -1, dtype=np.int32)
     pixels = np.empty((size, size, 9), dtype=np.uint8)
     farthest = 0.0
     grazing = 0
-    tree = None
-    if paired:
+
+    def combine(high):
         import trimesh
 
         starts = np.cumsum([0] + [len(m.faces) for m in high[:-1]])
@@ -166,12 +182,24 @@ def bake(high, targets, out, size, samples, scale, paired):
             vertex_normals=np.vstack([m.vertex_normals for m in high]),
             process=False,
         )
+        return joined, tree
+
+    if paired:
+        source, tree = combine(high)
     for i, target in enumerate(targets):
+        relief = False
+        if not paired:
+            group = grouped[i] if grouped is not None else [i]
+            relief = len(group) > 1
+            if relief:
+                source, tree = combine([high[j] for j in group])
+            else:
+                source, tree = high[group[0]], None
         yy, xx, faces, weights = raster(target, size, owner, i)
         for start in range(0, len(yy), 131072):
             sl = slice(start, start + 131072)
             values, d = project(
-                target, joined if paired else high[i], faces[sl], weights[sl], scale, samples, tree
+                target, source, faces[sl], weights[sl], scale, samples, tree, relief
             )
             pixels[yy[sl], xx[sl]] = np.rint(255 * np.clip(values, 0, 1)).astype(np.uint8)
             farthest = max(farthest, d)

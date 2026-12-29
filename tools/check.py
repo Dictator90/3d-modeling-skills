@@ -19,6 +19,7 @@ def check(*cmd):
     subprocess.run(cmd, cwd=root, check=True)
 
 check(*python, "tools/modeling.py", "doctor")
+check(*python, "tools/test_detail_budget.py")
 check(*python, "-m", "unittest", "discover", "-s", ref)
 for file in ("reference_qa.py", "fit_cross_sections.py", "directional_curvature.py"):
     check(*python, ref/file, "self-test")

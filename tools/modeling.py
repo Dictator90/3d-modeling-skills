@@ -185,7 +185,9 @@ def plan(args):
             except (ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
                 reasons.append(f"{path.name}: {exc}")
         supported=not reasons
-    return dict(backend=backend,simplifier=args.simplifier,task=task,profile=profile,settings=settings,inputs=list(map(str,inputs)),reasons=reasons,
+    if args.keep_parts and task!="optimize":
+        raise ValueError("--keep-parts only applies to optimization")
+    return dict(backend=backend,keep_parts=args.keep_parts,simplifier=args.simplifier,task=task,profile=profile,settings=settings,inputs=list(map(str,inputs)),reasons=reasons,
                 skills=stages,mode="static-glb" if supported else "agent-guided")
 
 
@@ -200,6 +202,7 @@ def main():
     install.add_argument("--venv",type=Path,required=True)
     for name in ("plan","build"):
         cmd=commands.add_parser(name)
+        cmd.add_argument("--keep-parts",action="store_true",help="Keep repeated surface relief as separate geometry")
         cmd.add_argument("inputs",type=Path,nargs="+")
         cmd.add_argument("--backend",choices=["auto","blender","portable"],default="auto")
         cmd.add_argument("--simplifier",choices=["auto","meshoptimizer","fast"],default="auto")

@@ -25,6 +25,7 @@ def fixture(path, subdivisions=2):
 
 
 def run(folder):
+    subprocess.run([sys.executable, "-B", str(ROOT / "tools/test_detail_budget.py")], check=True)
     env = dict(os.environ, PATH=str(Path(sys.executable).parent), PYTHONDONTWRITEBYTECODE="1")
     if "--meshoptimizer" in sys.argv:
         env["PATH"] = os.environ["PATH"]

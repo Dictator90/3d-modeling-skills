@@ -9,6 +9,7 @@ import sys
 import numpy as np
 import trimesh
 import xatlas
+import detail_budget
 from preflight import inspect_input, portable_checks
 
 
@@ -80,7 +81,7 @@ def clean(v, f):
     return mesh
 
 
-def simplify(high, budget, engine):
+def simplify(high, budget, engine, report=None):
     import fast_simplification as fs
 
     src = [clean(p.vertices, p.faces) for p in high]
@@ -103,22 +104,12 @@ def simplify(high, budget, engine):
         raise ValueError(
             "Install Node and run setup --portable --meshoptimizer in a fresh environment"
         )
-    remaining = budget - floor.sum()
-    # Reserve more of the budget for large profiles than for tiny fasteners.
-    span = np.array([max(p.extents) for p in src])
-    weights = (sizes - floor) * np.clip((span / span.max()) ** 0.33, 0.25, 1.0)
+    info = [detail_budget.profile(np.asarray(p.vertices), np.asarray(p.faces)) for p in src]
+    remaining = budget
     minimum = floor.copy()
-    for attempt in range(5):
-        limits = np.minimum(
-            sizes,
-            np.maximum(minimum, floor + np.floor(weights * remaining / weights.sum()).astype(int)),
-        )
-        # Distribute leftover triangles in pairs on large closed surfaces.
-        for i in np.argsort(-sizes):
-            if limits.sum() + 2 > budget or limits.sum() + 2 > remaining + floor.sum():
-                break
-            if limits[i] + 2 <= sizes[i]:
-                limits[i] += 2
+    for attempt in range(6):
+        limits = detail_budget.allocate(info, remaining, minimum)
+        sweeps = [detail_budget.rebuild(a, n) for a, n in zip(info, limits)]
         if use_js:
             request = [
                 dict(
@@ -142,15 +133,28 @@ def simplify(high, budget, engine):
             indices = json.loads(result.stdout)
         low = []
         for i, (m, n) in enumerate(zip(src, limits)):
+            if sweeps[i] is not None:
+                low.append(clean(*sweeps[i]))
+                continue
             if n == len(m.faces):
                 low.append(m)
                 continue
             if use_js:
                 v, f = m.vertices, np.asarray(indices[i], dtype=int).reshape(-1, 3)
             else:
-                v, f = fs.simplify(
-                    np.array(m.vertices), np.array(m.faces, dtype=np.int32), target_count=int(n)
-                )
+                # A slower collapse schedule limits jumps across thin boundaries.
+                # Normalize the tolerance to the part rather than scene units.
+                span = np.linalg.norm(m.extents) / 0.4
+                for aggression in (3, 5, 7):
+                    v, f = fs.simplify(
+                        np.array((m.vertices - m.bounds[0]) / span),
+                        np.array(m.faces, dtype=np.int32),
+                        target_count=int(n),
+                        agg=aggression,
+                    )
+                    if len(f) <= n:
+                        break
+                v = v * span + m.bounds[0]
             reduced = clean(v, f)
             if (
                 not use_js
@@ -185,6 +189,19 @@ def simplify(high, budget, engine):
             remaining = max(0, remaining - max(0, total - budget))
             continue
         if total <= budget:
+            if report is not None:
+                report["detail_budget"] = [
+                    detail_budget.record(
+                        p.metadata["part"], row, n, len(m.faces), sweep is not None
+                    )
+                    for p, row, n, m, sweep in zip(high, info, limits, low, sweeps)
+                ]
+                for before, after, entry in zip(src, low, report["detail_budget"]):
+                    detail_budget.audit(
+                        (np.asarray(before.vertices), np.asarray(before.faces)),
+                        (np.asarray(after.vertices), np.asarray(after.faces)),
+                        entry,
+                    )
             return low, ("meshoptimizer" if use_js else "fast-simplification")
         remaining = max(0, remaining - (total - budget) - 2)
     raise ValueError("Cannot preserve all parts under this budget")

@@ -13,6 +13,8 @@ Work on copies. Record the source units, dimensions, rest pose, moving groups an
 
 ## Allocate the budget
 
+Static GLB optimization runs [detail-aware allocation](../../docs/detail-budget.md) automatically. Check `detail_budget` and `baked_relief` in the report. When repeated details must remain independent, use `--keep-parts`. Inspect the worst isolated projections and compare the actual asset from the nearest camera before accepting it.
+
 1. Measure the evaluated source. Identify the largest contributors and features that affect silhouettes, contact, shadows and articulation. Capture front, rear and detail views with consistent cameras.
 2. Keep the outer profiles, interface edges and attachment points. Move engravings, shallow holes and fine fillets to maps where the silhouette allows. Keep an actual opening if the camera can see through it. Track details omitted in each variant.
 3. For parametric surfaces reduce radial sections and longitudinal samples separately. For a circular section with radius R and n sides, the maximum radial error is R × (1 − cos(π/n)). Project that error at the closest view. Increase samples around bends, tight coils and moving interfaces. Check for self-crossing after the change.
