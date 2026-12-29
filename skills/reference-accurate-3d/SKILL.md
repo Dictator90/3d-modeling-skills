@@ -1,18 +1,20 @@
 ---
 name: reference-accurate-3d
-description: Build, revise or assess 3D models from photographs, drawings and multi-view reference sheets. Use for Blender modeling, matching silhouettes and surface details, checking moving parts, comparing mesh revisions and validating exported assets. Bob is optional for parametric solids.
+description: Build, revise or assess 3D models from photographs, drawings and multi-view reference sheets. Use for modeling with Blender, Bob or Python, matching silhouettes and surface details, checking moving parts, comparing mesh revisions and validating exported assets. Bob is optional for parametric solids.
 ---
 
 # Reference-accurate 3D
 
-For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+For end-to-end work read the [shared workflow](../../docs/workflow.md) in the full plugin. Resolve the plugin root two directories above this skill. For a skills-only copy without tools, use a full checkout for automation. Treat other skill names as handoffs and use the host's discovery mechanism.
+
+Run `python tools/modeling.py doctor` and `plan` from that root. When Blender must stay closed, pass `--backend portable` to doctor, plan and build. For static GLB assets without Blender, follow the [portable route](../../docs/portable.md) using `build --backend portable`. Skip Blender-specific examples in that case. Record unsupported operations and inspect outputs before accepting them.
 
 ## Choose a workflow
 
 Resolve the scripts and reference guides relative to this skill directory. Pick a fresh output filename for each artifact. The helpers refuse to overwrite existing files. Keep all generated work in the user’s asset workspace. For iterative work read [the review protocol](references/staged-review.md) and run [review.py](scripts/review.py) before revising a model. Resume from the saved evidence. For an isolated assessment scope the review to the requested checks. Keep separate results for geometry, material response, lighting, interaction and delivery. A failing critical feature blocks progression regardless of the aggregate score.
 
 - If Bob is available, use it for dimensioned solids, repeated pieces, profiles and cuts when this shortens iteration. Read `bob spec`, retain the editable `.pipe`, check `bob eval --json asset.pipe` for component counts, dimensions, volume, watertightness and warnings. Resolve unexpected contacts. Export assemblies with `bob eval --scene --out asset.glb asset.pipe`. Without `--scene` only the last part is exported. Record the source unit and axis conventions. If no convention is specified, use metres and Z up. After standard GLB import check dimensions and axes before applying any conversion.
-- Use Blender directly for existing masters, custom edge flow, cloth, morphs, hinges and retopology. Avoid a round-trip through a triangulated export for editable surfaces. Use Blender for the final assembly, frozen-camera comparisons, UV, bake, motion and re-import checks. Batch views and variants in one background process when practical. Preserve native sources and version every candidate separately.
+- Use Blender directly for existing masters, custom edge flow, cloth, morphs, hinges and retopology. Avoid a round-trip through a triangulated export for editable surfaces. In a Blender workflow use it for the final assembly, frozen-camera comparisons, UV, bake, motion and re-import checks. Batch views and variants in one background process when practical. Preserve native sources and version every candidate separately.
 - Select the shortest route that preserves the required geometry and editability. Never assume a particular tool guarantees a faster or more accurate result.
 
 Match the **geometry**, not just the rendered impression. A convincing beauty image can hide wrong proportions, disconnected shells, and impossible intersections. Work with calibrated views, structured reference annotations, and actual mesh renders. A single image constrains only the visible projection, not the unique 3D object.
@@ -75,4 +77,4 @@ Keep the high-poly master, exports and small QA manifest/overlays. Do not make a
 
 ## Continue to a game mesh
 
-When the user requests optimized variants, pass the approved master, dimensions, critical features and cameras to $low-poly-modeling. Plan shared surfaces with $smart-uv-mapping. Use $texture-baking and $pbr-texturing on the frozen target, then run $game-asset-qa on each deliverable.
+When the user requests optimized variants, pass the approved master, dimensions, critical features and cameras to `low-poly-modeling`. Plan shared surfaces with `smart-uv-mapping`. Use `texture-baking` and `pbr-texturing` on the frozen target, then run `game-asset-qa` on each deliverable.

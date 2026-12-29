@@ -1,8 +1,8 @@
 {
   "name": "3d-modeling-skills",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "repository": "https://github.com/Dictator90/3d-modeling-skills",
-  "description": "Model from references and build, bake or inspect static GLB assets for mobile, desktop, cinematic and 3D printing workflows.",
+  "description": "Build 3D assets from references, optimize meshes, unwrap UVs, bake PBR maps and check exports with or without Blender.",
   "keywords": [
     "3d",
     "blender",
@@ -14,13 +14,17 @@
     "uv",
     "baking",
     "pbr",
-    "lod"
+    "lod",
+    "portable",
+    "xatlas",
+    "meshoptimizer",
+    "trimesh"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "3D Modeling Skills",
     "shortDescription": "Model, bake and check assets",
-    "longDescription": "Create editable Blender models from reference images. Build low-poly variants, reuse UV layouts, bake tangent normals and packed PBR maps, and compare the exported meshes under matched lighting.",
+    "longDescription": "Build models with Blender or Bob. Optimize static GLB assets, unwrap UVs and bake PBR textures using Blender or a portable CPU workflow. Check exported meshes against source geometry and reference views.",
     "category": "Creativity",
     "capabilities": [],
     "brandColor": "#318586",

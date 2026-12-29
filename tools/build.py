@@ -1,7 +1,7 @@
 """Blender worker for a single static GLB asset. Run via modeling.py."""
 import bpy
+import bmesh
 import json
-import math
 from pathlib import Path
 import runpy
 import sys
@@ -60,7 +60,24 @@ def load(path):
 
 
 def reduce(source,budget):
-    tris=qa["mesh_report"](source)["triangles"]
+    # glTF splits vertices along UVs, hard edges and material boundaries.
+    # Join coincident corners on reduction copies only.
+    clean=[]
+    for original in source:
+        obj=original.copy()
+        obj.data=original.data.copy()
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(obj.data)
+            bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=1e-8)
+            bmesh.ops.dissolve_degenerate(bm,edges=list(bm.edges),dist=1e-9)
+            bm.to_mesh(obj.data)
+        finally:
+            bm.free()
+        obj.data.update()
+        clean.append(obj)
+    source=clean
+    tris=sum(len(o.data.polygons) for o in source)
     ratio=min(1.,budget/tris)
     for _ in range(6):
         result=[]
@@ -71,7 +88,7 @@ def reduce(source,budget):
             if ratio<1:
                 atlas["select"]([o])
                 mod=o.modifiers.new("Budget","DECIMATE")
-                mod.ratio=ratio
+                mod.ratio=min(1.,max(ratio,12./len(o.data.polygons)))
                 mod.use_collapse_triangulate=True
                 bpy.ops.object.modifier_apply(modifier=mod.name)
             if not len(o.data.polygons):
@@ -79,6 +96,11 @@ def reduce(source,budget):
             result.append(o)
         actual=qa["mesh_report"](result)["triangles"]
         if actual<=budget:
+            for obj in clean:
+                mesh=obj.data
+                bpy.data.objects.remove(obj,do_unlink=True)
+                if not mesh.users:
+                    bpy.data.meshes.remove(mesh)
             return result
         ratio*=.98*budget/actual
         for o in result:
@@ -90,7 +112,7 @@ def build(job,out):
     task=job["task"]
     cfg=job["settings"]
     paths=job["inputs"]
-    report={"profile":job["profile"],"task":task,"source":paths,"review_required":True}
+    report={"backend":"blender","profile":job["profile"],"task":task,"source":paths,"review_required":True}
     reset()
     if task=="inspect":
         report["files"]=[]
@@ -139,9 +161,30 @@ def build(job,out):
     atlas["pack"](targets,size,gutter)
     low["triangulate"](targets)
     report["budget"]=low["inventory"](targets,cfg["triangles"])
-    owners,stats=coverage["ownership"](targets,size)
+    split=set()
+    owners,stats=coverage["ownership"](targets,size,split)
+    if split:
+        # Project each folded triangle onto its own plane and separate it
+        # from the original island before asking Blender to repack.
+        for serial,(i,face) in enumerate(sorted(split)):
+            mesh=targets[i].data
+            poly=mesh.polygons[face]
+            a,b,c=[mesh.vertices[k].co for k in poly.vertices]
+            axis=(b-a).normalized()
+            up=axis.cross(c-a).length
+            if up<=0:
+                raise ValueError("Degenerate triangle during UV repair")
+            scale=max((b-a).length,(c-a).length)
+            for loop,(x,y) in zip(poly.loop_indices,[(0,0),((b-a).length,0),((c-a).dot(axis),up)]):
+                mesh.uv_layers.active.data[loop].uv=(3+serial*3+x/scale,y/scale)
+        atlas["pack"](targets,size,gutter,prepared=targets)
+        owners,stats=coverage["ownership"](targets,size)
+    report["reprojected_faces"]=len(split)
     report["uv"]=stats
-    if stats["conflict_pixels"] or len(set(owners[owners>=0]))!=len(targets):
+    seen=set(owners[owners>=0])
+    missing=[o.name for i,o in enumerate(targets) if i not in seen]
+    print("Atlas:",stats,"Unsampled:",missing,flush=True)
+    if stats["conflict_pixels"] or missing:
         raise ValueError("Atlas conflict or unsampled part. Review the UVs or increase map size.")
     scale=max(b-a for a,b in zip(*source["bounds"]))
     rays=dict(extrusion=.012*scale,ray_limit=.04*scale,ao_distance=.04*scale)

@@ -1,9 +1,31 @@
 name: Test modeling workflows
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -B tools/test_agents.py
+      - run: python tools/modeling.py setup --portable --meshoptimizer --venv "$RUNNER_TEMP/portable"
+      - run: '"$RUNNER_TEMP/portable/bin/python" -B tools/test_portable.py'
+      - run: '"$RUNNER_TEMP/portable/bin/python" -B tools/test_portable.py --meshoptimizer'
   verify:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:

@@ -1,0 +1,84 @@
+{
+  "source": {
+    "name": "Master",
+    "triangles": 205840,
+    "front_iou": 1.0,
+    "front_mae": 0.0,
+    "rear_iou": 1.0,
+    "rear_mae": 0.0,
+    "detail_mae": 0.0,
+    "keys_mae": 0.0
+  },
+  "b4": {
+    "name": "Blender",
+    "triangles": 9848,
+    "bytes": 3062312,
+    "to_master_mm": [
+      0.2431,
+      0.6633,
+      0.6807
+    ],
+    "from_master_mm": [
+      0.247,
+      0.6626,
+      0.6791
+    ],
+    "seconds": 183.22,
+    "coverage": 0.4318,
+    "backfaces": 4129,
+    "front_iou": 0.996637,
+    "front_mae": 2.615,
+    "rear_iou": 0.996432,
+    "rear_mae": 1.8,
+    "detail_mae": 2.69,
+    "keys_mae": 2.828
+  },
+  "portable2": {
+    "name": "Meshoptimizer",
+    "triangles": 9898,
+    "bytes": 2191392,
+    "to_master_mm": [
+      0.1779,
+      0.5382,
+      0.7848
+    ],
+    "from_master_mm": [
+      0.2022,
+      0.5329,
+      0.7936
+    ],
+    "seconds": 14.8,
+    "coverage": 0.5477,
+    "backfaces": 449,
+    "front_iou": 0.995517,
+    "front_mae": 3.048,
+    "rear_iou": 0.995516,
+    "rear_mae": 2.256,
+    "detail_mae": 3.417,
+    "keys_mae": 2.886
+  },
+  "fast": {
+    "name": "Python",
+    "triangles": 9864,
+    "bytes": 2190020,
+    "to_master_mm": [
+      0.3125,
+      0.9673,
+      1.5182
+    ],
+    "from_master_mm": [
+      0.2739,
+      0.9677,
+      1.4989
+    ],
+    "seconds": 15.41,
+    "coverage": 0.5465,
+    "backfaces": 835,
+    "front_iou": 0.992098,
+    "front_mae": 3.573,
+    "rear_iou": 0.990424,
+    "rear_mae": 2.904,
+    "detail_mae": 4.142,
+    "keys_mae": 3.234
+  }
+}

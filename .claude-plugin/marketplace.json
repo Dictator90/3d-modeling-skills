@@ -1,0 +1,16 @@
+{
+  "name": "modeling-tools",
+  "metadata": {
+    "description": "Skills for 3D modeling, texturing and asset inspection."
+  },
+  "owner": {
+    "name": "Maksim Bezvodinskikh"
+  },
+  "plugins": [
+    {
+      "name": "3d-modeling-skills",
+      "source": "./",
+      "description": "Build 3D assets from references, optimize meshes, unwrap UVs, bake PBR maps and check exports with or without Blender."
+    }
+  ]
+}

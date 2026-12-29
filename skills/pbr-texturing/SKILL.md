@@ -1,11 +1,13 @@
 ---
 name: pbr-texturing
-description: Create reusable metallic-roughness materials in Blender from baked maps or tileable surfaces. Use for base color, tangent normals, packed ORM, material sharing and glTF texture export.
+description: Create reusable metallic-roughness materials in Blender or portable GLB exports from baked maps or tileable surfaces. Use for base color, tangent normals, packed ORM, material sharing and glTF texture export.
 ---
 
 # PBR Texturing
 
-For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+For end-to-end work read the [shared workflow](../../docs/workflow.md) in the full plugin. Resolve the plugin root two directories above this skill. For a skills-only copy without tools, use a full checkout for automation. Treat other skill names as handoffs and use the host's discovery mechanism.
+
+Run `python tools/modeling.py doctor` and `plan` from that root. When Blender must stay closed, pass `--backend portable` to doctor, plan and build. For static GLB assets without Blender, follow the [portable route](../../docs/portable.md) using `build --backend portable`. Skip Blender-specific examples in that case. Record unsupported operations and inspect outputs before accepting them.
 
 ## Choose the material layout
 
@@ -33,4 +35,4 @@ for obj in working_copies:
         face.material_index = 0
 ```
 
-Use a fresh scene for each independent atlas. The example replaces all slots on purpose. Keep separate materials when transparency, two-sided shading or different sampling rules require them. Hand the actual exported file to $game-asset-qa.
+Use a fresh scene for each independent atlas. The example replaces all slots on purpose. Keep separate materials when transparency, two-sided shading or different sampling rules require them. Hand the actual exported file to `game-asset-qa`.

@@ -1,11 +1,13 @@
 ---
 name: smart-uv-mapping
-description: Plan and pack Blender UV layouts for baked or tiled textures. Use to identify stackable parts, choose seam placement and texel density, create trim layouts and audit UV coverage before baking.
+description: Plan and pack UV layouts with Blender or xatlas for baked or tiled textures. Use to identify stackable parts, choose seam placement and texel density, create trim layouts and audit UV coverage before baking.
 ---
 
 # Smart UV Mapping
 
-For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+For end-to-end work read the [shared workflow](../../docs/workflow.md) in the full plugin. Resolve the plugin root two directories above this skill. For a skills-only copy without tools, use a full checkout for automation. Treat other skill names as handoffs and use the host's discovery mechanism.
+
+Run `python tools/modeling.py doctor` and `plan` from that root. When Blender must stay closed, pass `--backend portable` to doctor, plan and build. For static GLB assets without Blender, follow the [portable route](../../docs/portable.md) using `build --backend portable`. Skip Blender-specific examples in that case. Record unsupported operations and inspect outputs before accepting them.
 
 ## Plan reuse before cutting seams
 
@@ -34,6 +36,6 @@ if audit["conflict_pixels"]:
 atlas["reuse"](representative, translated_copy)
 ```
 
-The reuse helper checks positions and corner order for translated copies. Confirm material equivalence and shading manually. Hand the isolated representatives and their source groups to $texture-baking.
+The reuse helper checks positions and corner order for translated copies. Confirm material equivalence and shading manually. Hand the isolated representatives and their source groups to `texture-baking`.
 
 Freeze representative triangles before making translated mesh copies. Clone the frozen data and apply the translation instead of triangulating matching n-gons independently. If copies already exist, validate the topology and world transform, then compare the final diagonals and tangent handedness before signing off.

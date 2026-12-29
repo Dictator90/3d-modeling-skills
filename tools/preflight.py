@@ -70,3 +70,27 @@ def inspect_input(path, project_materials=False):
         if any("material" not in p for m in doc["meshes"] for p in m["primitives"]):
             raise ValueError("Assign explicit source materials before projection")
     return doc
+
+
+def portable_checks(doc, project=False):
+    if doc.get("extensionsRequired") or any(p.get("mode",4)!=4 or "indices" not in p
+            for m in doc["meshes"] for p in m["primitives"]):
+        raise ValueError("Portable builds require indexed triangles without required extensions.")
+    if project:
+        for m in doc["meshes"]:
+            for p in m["primitives"]:
+                if "COLOR_0" in p["attributes"]:
+                    raise ValueError("Bake vertex colors to base color before using this route.")
+        for mat in doc.get("materials", []):
+            pbr=mat.get("pbrMetallicRoughness", {})
+            for key in ("baseColorTexture","metallicRoughnessTexture"):
+                if key not in pbr:
+                    continue
+                info=pbr[key]
+                tex=doc["textures"][info["index"]]
+                if info.get("texCoord",0)!=0 or tex.get("extensions"):
+                    raise ValueError("Portable projection supports TEXCOORD_0 without extensions.")
+                if "sampler" in tex:
+                    sampler=doc["samplers"][tex["sampler"]]
+                    if any(sampler.get(k,10497)!=10497 for k in ("wrapS","wrapT")):
+                        raise ValueError("Portable projection needs repeat texture addressing.")

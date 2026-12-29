@@ -1,6 +1,6 @@
 # Choosing a workflow
 
-Run [modeling.py](../tools/modeling.py) with the host's Python 3.10+ and use paths supplied by the user. Run `doctor` first. Use the Python executable from an activated environment or the host's Python launcher. On Windows try `py -3.12`, on macOS and Linux try `python3`. If Python is missing, offer installation instructions. Bob is optional. Do not silently install, publish, overwrite files or change a global environment.
+Run [modeling.py](../tools/modeling.py) with the host's Python 3.10+ and use paths supplied by the user. Run `doctor` first. Use `doctor --backend portable` to skip launching Blender entirely. Use the Python executable from an activated environment or the host's Python launcher. On Windows try `py -3.12`, on macOS and Linux try `python3`. If Python is missing, offer installation instructions. Bob is optional. Do not silently install, publish, overwrite files or change a global environment.
 
 ## Routing
 
@@ -24,7 +24,9 @@ The GLB preflight checks embedded texture references and the UV channel requeste
 
 These are starting budgets per asset. Override them to match the brief. The defaults are stored in [profiles.json](../tools/profiles.json). The print path assumes meters in GLB and exports numeric millimeter coordinates. It checks topology, dimensions and triangle count on re-import. STL has no embedded unit. This check cannot establish physical printability.
 
-## Static GLB worker
+## Static GLB workers
+
+Use [the CPU route](portable.md) when Blender is unavailable or the user requests independent processing. The portable worker generates GLB and PNG files. The Blender route also saves a native scene. The following examples select automatically.
 
 ```sh
 python tools/modeling.py plan front.png side.png --profile desktop
@@ -38,4 +40,4 @@ Use a new directory outside the plugin for every build. The planner inspects GLB
 
 For static GLB optimization the worker uses per-part decimation and a newly projected atlas. It flattens transforms to world space and replaces UVs and material slots on the low copies. It does not preserve pivots, transfer existing normal textures, detect stackable duplicates automatically or construct a runtime LOD chain. Use the guided steps for these cases. No atlas sharing is assumed across independent runs.
 
-The two-input bake expects aligned geometry and a triangle count under the selected cap. It projects the assembly as one group. For tightly spaced surfaces, manually define isolated groups and individual projection distances using the baking skill. Both game paths produce `model.blend`, `model.glb`, `BaseColor.png`, `Normal.png` and `ORM.png`. Compare the output to the source under matched cameras and inspect back-facing pixels, missing rays, normal seams, fine features and material response. Review the intended device separately.
+The two-input bake expects aligned geometry and a triangle count under the selected cap. It projects the assembly as one group. For tightly spaced surfaces, manually define isolated groups and individual projection distances using the baking skill. The Blender optimization and paired bake paths produce `model.blend`, `model.glb`, `BaseColor.png`, `Normal.png` and `ORM.png`. Compare the output to the source under matched cameras and inspect back-facing pixels, missing rays, normal seams, fine features and material response. Review the intended device separately.

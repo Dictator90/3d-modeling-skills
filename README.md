@@ -1,6 +1,12 @@
 # 3D Modeling Skills
 
-Build an editable 3D model from reference images or start with your own high-poly asset. Six Codex skills guide the work from matching a silhouette to checking the exported game mesh.
+**Universal AI Agent Skills for 3D Asset Creation**
+
+Build an editable model from references or optimize a high-poly asset you already have. Six skills cover modeling, UV layout, baking, materials and inspection. Static GLB processing runs with or without Blender.
+
+[Install for your agent](docs/agents.md) · [Work without Blender](docs/portable.md) · [Compare three workflows](docs/backend-study.md)
+
+Codex, Claude Code and Gemini CLI have native integration files. Workspace entry points are available for Cursor, GitHub Copilot and OpenCode. See the [verification table](docs/agents.md) for what was tested.
 
 | Skill | What it does |
 | --- | --- |
@@ -13,7 +19,7 @@ Build an editable 3D model from reference images or start with your own high-pol
 
 ## Start here
 
-From the repository or extracted plugin root, use a local Python 3.10+ interpreter. Replace `python` with `py -3.12` on Windows or `python3` on macOS and Linux as needed.
+Run `python tools/agents.py` to discover local agent CLIs. For the portable workflow, [set up its environment first](docs/portable.md). From the repository or extracted plugin root, use a local Python 3.10+ interpreter for planning. Replace `python` with `py -3.12` on Windows or `python3` on macOS and Linux as needed.
 
 ```sh
 python tools/modeling.py doctor
@@ -21,11 +27,17 @@ python tools/modeling.py plan master.glb --profile mobile
 python tools/modeling.py build master.glb --profile mobile --out ../phone-test
 ```
 
-Use your actual input path and a new output directory. The planner routes photos, source models, paired bakes, inspections and print jobs. The static GLB worker runs Blender locally. Reference authoring and complex assemblies use the guided skills. [Read the profile defaults, examples and limitations](docs/workflow.md).
+Use your actual input path and a new output directory. The planner routes photos, source models, paired bakes, inspections and print jobs. The default worker uses Blender when discoverable. Choose `--backend portable` for the CPU workflow or `--backend blender` for Cycles. Reference authoring and complex assemblies use the guided skills. [Read the profile defaults, examples and limitations](docs/workflow.md).
 
 The detector checks PATH, common Blender locations, the running Python environment and installed numerical packages. Set `BLENDER_BIN` or `BOB_BIN` for custom locations. Use `python tools/modeling.py --blender PATH doctor` to test an explicit executable. Bob detection checks executable presence only.
 
 The optional numerical tools can be installed into a **new** environment outside the plugin with `python tools/modeling.py setup --venv ../modeling-env`. Use Python 3.12 with venv and pip support. Activate the new environment before running numerical checks. The installer uses binary wheels and never overwrites an existing environment.
+
+## Blender and portable results
+
+![Three automatic builds from the same phone under identical lighting](docs/images/backend-front.png)
+
+At a 10,000-triangle cap, Blender retained 99.66% front silhouette IoU. The portable Meshoptimizer route retained 99.55% and built the asset in 14.80 seconds on the test PC. [Inspect surface errors, timing limits and close-ups](docs/backend-study.md).
 
 ## High poly to baked meshes
 
@@ -41,7 +53,9 @@ In this desk phone study, Reference-Accurate 3D matched **92.5%** of the front s
 
 ## Try it
 
-Attach a reference sheet and give Codex a known dimension if you have one.
+The examples use Codex skill names. Use the corresponding skill in your agent.
+
+Attach a reference sheet and give your agent a known dimension if you have one.
 
 > Use $reference-accurate-3d to build this desk phone in Blender. The receiver is 400 mm wide. Keep it movable. Show a clay render next to the reference, check the lift and re-import the GLB to verify its scale.
 
@@ -82,7 +96,8 @@ The plugin supplies instructions and scripts. It does not install Blender, downl
 
 | Task | Tool |
 | --- | --- |
-| Build and inspect geometry, render views, check animation | Blender, tested with 5.2.2 LTS |
+| Static GLB optimization, UVs, PBR baking, inspection and STL | [Portable CPU tools](docs/portable.md) or Blender |
+| Editable Blender scenes, studio rendering and motion checks | Blender, tested with 5.2.2 LTS |
 | Track revisions and detect regressions | Python 3.10+ standard library |
 | Compare masks, fit sections and measure curvature | Python 3.12 with the [tested dependencies](requirements.txt) |
 | Create dimensioned solids or repeated parts | Optional Bob CLI with `bob spec` and `bob eval` |
@@ -102,7 +117,7 @@ The scripts need prepared inputs such as masks, feature traces or named mesh gro
 
 ## Run the checks
 
-With the numerical dependencies available, run `python -B tools/check.py` from the plugin root for the full suite including CLI and negative tests. The following commands run individual checks with Blender on PATH.
+For portable builds run `python -B tools/test_portable.py`. For agent packaging run `python -B tools/test_agents.py`. With Blender and the numerical dependencies available, run `python -B tools/check.py` from the plugin root for the full suite including CLI and negative tests. The following commands run individual checks with Blender on PATH.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python skills/game-asset-qa/scripts/test_pipeline.py

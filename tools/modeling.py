@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import venv
-from preflight import inspect_input
+from preflight import inspect_input, portable_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = json.loads((ROOT / "tools/profiles.json").read_text(encoding="utf-8"))
@@ -55,7 +55,18 @@ def discover(name, override=None):
     return next((str(p) for p in paths if p.is_file() and os.access(p,os.X_OK)),None)
 
 
-def environment(blender=None):
+def portable_packages():
+    names=["numpy","scipy","Pillow","trimesh","xatlas","fast-simplification","point-cloud-utils"]
+    missing=[]
+    for name in names:
+        try:
+            importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            missing.append(name)
+    return missing
+
+
+def environment(blender=None,backend="auto"):
     tools={"blender":discover("blender",blender),"bob":discover("bob"),"python":sys.executable}
     installed={}
     for pkg,required in PY_PACKAGES.items():
@@ -65,8 +76,10 @@ def environment(blender=None):
             actual=None
         installed[pkg]=dict(installed=actual,tested=required)
     advice=[]
-    if not tools["blender"]:
-        advice.append("Install Blender from https://www.blender.org/download/ or pass --blender PATH.")
+    if backend=="portable":
+        tools["blender_probe"]="skipped"
+    elif not tools["blender"]:
+        advice.append("Use the portable worker or set --blender PATH.")
     else:
         try:
             p=subprocess.run([tools["blender"],"--version"],capture_output=True,timeout=20,
@@ -77,25 +90,39 @@ def environment(blender=None):
             tools["blender_error"]=str(exc)
             advice.append("Blender did not start. Check the executable and its shared libraries.")
     if not tools["bob"]:
-        advice.append("Bob is optional. Use Blender directly for modeling.")
+        advice.append("Bob is optional for parametric modeling.")
     if any(v["installed"]!=v["tested"] for v in installed.values()):
         advice.append("For the tested numerical tools run setup --venv NEW_DIRECTORY with Python 3.12. This is optional for Blender.")
-    return dict(system=platform.platform(),architecture=platform.machine(),
+    missing=portable_packages()
+    if missing:
+        advice.append("For CPU processing without Blender run setup --portable --venv NEW_DIRECTORY.")
+    module=Path(os.environ.get("MESHOPT_MODULE",str(Path(sys.prefix)/"node_modules/meshoptimizer/meshopt_simplifier.js")))
+    tools["node"]=shutil.which("node")
+    tools["meshoptimizer"]=str(module) if module.is_file() else None
+    return dict(portable_missing=missing,system=platform.platform(),architecture=platform.machine(),
                 python_version=platform.python_version(),tools=tools,packages=installed,advice=advice)
 
 
-def setup(dest):
+def setup(dest,portable=False,meshoptimizer=False):
     if dest.exists() or dest.is_symlink():
         raise ValueError("Provide a new environment directory. Existing environments are never modified.")
     if dest.resolve().is_relative_to(ROOT):
         raise ValueError("Choose an environment outside the plugin.")
     if sys.version_info<(3,12):
         raise ValueError("Create the numerical environment with Python 3.12 or later.")
+    if meshoptimizer and (not portable or not shutil.which("npm") or not shutil.which("node")):
+        raise ValueError("--meshoptimizer needs --portable, Node.js and npm")
     venv.EnvBuilder(with_pip=True).create(dest)
     python=dest/("Scripts/python.exe" if os.name=="nt" else "bin/python")
+    requirements="requirements-portable.txt" if portable else "requirements.txt"
     subprocess.run([str(python),"-I","-m","pip","--isolated","install","--only-binary=:all:",
-                    "-r",str(ROOT/"requirements.txt")],check=True)
+                    "-r",str(ROOT/requirements)],check=True)
     subprocess.run([str(python),"-I","-c","import numpy,scipy,PIL"],check=True)
+    if portable:
+        subprocess.run([str(python),"-I","-c","import trimesh,xatlas,fast_simplification,point_cloud_utils"],check=True)
+    if meshoptimizer:
+        subprocess.run([shutil.which("npm"),"install","--prefix",str(dest),"--ignore-scripts",
+                        "--no-audit","--no-fund","meshoptimizer@1.3.0"],check=True)
     return dict(python=str(python))
 
 
@@ -143,14 +170,22 @@ def plan(args):
         stages+=TASKS["print" if profile=="3d-printing" else "optimize"]
     supported=task in ("optimize","bake","print","inspect") and kinds=={".glb"}
     reasons=[]
+    backend=args.backend
+    if backend=="auto":
+        backend="blender" if args.blender or os.environ.get("BLENDER_BIN") or discover("blender") else "portable"
+    if args.simplifier!="auto" and (backend!="portable" or task!="optimize"):
+        raise ValueError("Choose --backend portable with optimize to override the simplifier.")
     if supported:
         for index,path in enumerate(inputs):
             try:
-                inspect_input(path,project_materials=index==0 and task in ("bake","optimize"))
-            except (ValueError,TypeError,KeyError,AttributeError) as exc:
+                project=index==0 and task in ("bake","optimize")
+                doc=inspect_input(path,project_materials=project)
+                if backend=="portable":
+                    portable_checks(doc,project)
+            except (ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
                 reasons.append(f"{path.name}: {exc}")
         supported=not reasons
-    return dict(task=task,profile=profile,settings=settings,inputs=list(map(str,inputs)),reasons=reasons,
+    return dict(backend=backend,simplifier=args.simplifier,task=task,profile=profile,settings=settings,inputs=list(map(str,inputs)),reasons=reasons,
                 skills=stages,mode="static-glb" if supported else "agent-guided")
 
 
@@ -158,11 +193,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--blender",help="Blender executable, also BLENDER_BIN")
     commands=parser.add_subparsers(dest="command",required=True)
-    commands.add_parser("doctor")
-    commands.add_parser("setup").add_argument("--venv",type=Path,required=True)
+    commands.add_parser("doctor").add_argument("--backend",choices=["auto","portable","blender"],default="auto")
+    install=commands.add_parser("setup")
+    install.add_argument("--portable",action="store_true")
+    install.add_argument("--meshoptimizer",action="store_true")
+    install.add_argument("--venv",type=Path,required=True)
     for name in ("plan","build"):
         cmd=commands.add_parser(name)
         cmd.add_argument("inputs",type=Path,nargs="+")
+        cmd.add_argument("--backend",choices=["auto","blender","portable"],default="auto")
+        cmd.add_argument("--simplifier",choices=["auto","meshoptimizer","fast"],default="auto")
         cmd.add_argument("--profile",choices=PROFILES,default="mobile")
         cmd.add_argument("--task",choices=["auto",*TASKS],default="auto")
         cmd.add_argument("--triangles",type=int)
@@ -172,25 +212,34 @@ def main():
             cmd.add_argument("--threads",type=int,choices=range(1,33),default=4)
     args=parser.parse_args()
     if args.command=="doctor":
-        result=environment(args.blender)
+        result=environment(args.blender,args.backend)
     elif args.command=="setup":
-        result=setup(args.venv.expanduser().absolute())
+        result=setup(args.venv.expanduser().absolute(),args.portable,args.meshoptimizer)
     else:
         result=plan(args)
         if args.command=="build":
             if result["mode"]!="static-glb":
                 raise ValueError(" ".join(result["reasons"]) or "Use plan and the guided skills for this input.")
-            exe=discover("blender",args.blender)
-            if not exe:
+            portable=result["backend"]=="portable"
+            if portable and portable_packages():
+                raise ValueError("Run setup --portable --venv NEW_DIRECTORY and use its Python. Missing: "+", ".join(portable_packages()))
+            exe=None if portable else discover("blender",args.blender)
+            if not portable and not exe:
                 raise ValueError("Blender was not found. Run doctor.")
+            if args.out.is_symlink():
+                raise ValueError("Choose a fresh output directory without a symlink.")
             out=args.out.resolve()
             if out.is_relative_to(ROOT):
                 raise ValueError("Choose a new output directory outside this plugin.")
             out.mkdir(parents=True,exist_ok=False)
             job=out/"job.json"
             job.write_text(json.dumps(result,indent=2),encoding="utf-8")
-            subprocess.run([exe,"-b","--factory-startup","--disable-autoexec","-t",str(args.threads),
-                "--python-exit-code","1","--python",str(ROOT/"tools/build.py"),"--",str(job)],check=True)
+            if portable:
+                env=dict(os.environ,OMP_NUM_THREADS=str(args.threads),OPENBLAS_NUM_THREADS="1")
+                subprocess.run([sys.executable,"-B",str(ROOT/"tools/portable.py"),str(job)],env=env,check=True)
+            else:
+                subprocess.run([exe,"-b","--factory-startup","--disable-autoexec","-t",str(args.threads),
+                                "--python-exit-code","1","--python",str(ROOT/"tools/build.py"),"--",str(job)],check=True)
             result=json.loads((out/"report.json").read_text(encoding="utf-8"))
     print(json.dumps(result,indent=2))
 

@@ -1,11 +1,13 @@
 ---
 name: low-poly-modeling
-description: Create low-poly Blender models, game meshes, retopology and levels of detail (LODs) from a detailed master. Use for triangle budgets, preserving silhouettes, simplifying repeated parts and preparing a frozen bake target.
+description: Create low-poly 3D models with Blender or portable simplifiers, game meshes, retopology and levels of detail (LODs) from a detailed master. Use for triangle budgets, preserving silhouettes, simplifying repeated parts and preparing a frozen bake target.
 ---
 
 # Low Poly Modeling
 
-For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+For end-to-end work read the [shared workflow](../../docs/workflow.md) in the full plugin. Resolve the plugin root two directories above this skill. For a skills-only copy without tools, use a full checkout for automation. Treat other skill names as handoffs and use the host's discovery mechanism.
+
+Run `python tools/modeling.py doctor` and `plan` from that root. When Blender must stay closed, pass `--backend portable` to doctor, plan and build. For static GLB assets without Blender, follow the [portable route](../../docs/portable.md) using `build --backend portable`. Skip Blender-specific examples in that case. Record unsupported operations and inspect outputs before accepting them.
 
 Work on copies. Record the source units, dimensions, rest pose, moving groups and closest intended camera. Save an editable version before applying modifiers. Specify whether the requested budget counts exported triangles per asset, per instance or across an assembly.
 
@@ -19,7 +21,7 @@ Work on copies. Record the source units, dimensions, rest pose, moving groups an
 
 ## Finish
 
-Plan seams and repeated parts with $smart-uv-mapping. Freeze the final triangle diagonals and split normals before baking. Check hard edges against UV seams. Rebuild the bake after changes to topology, smoothing, tangent basis or UVs.
+Plan seams and repeated parts with `smart-uv-mapping`. Freeze the final triangle diagonals and split normals before baking. Check hard edges against UV seams. Rebuild the bake after changes to topology, smoothing, tangent basis or UVs.
 
 Run [prepare.py](scripts/prepare.py) in Blender on independent mesh copies. The helper does not reduce polygons automatically. It freezes the chosen mesh and rejects an over-budget result.
 
@@ -30,4 +32,4 @@ tools["triangulate"](working_copies)
 report = tools["inventory"](working_copies, triangle_limit)
 ```
 
-Here and in the related skills, `skill_dir` is the path to the skill containing the helper. Record per-part counts, editable sources, frozen targets and the differences seen at each intended distance. Confirm final counts on re-import with $game-asset-qa.
+Here and in the related skills, `skill_dir` is the path to the skill containing the helper. Record per-part counts, editable sources, frozen targets and the differences seen at each intended distance. Confirm final counts on re-import with `game-asset-qa`.

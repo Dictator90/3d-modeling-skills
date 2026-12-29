@@ -1,11 +1,13 @@
 ---
 name: texture-baking
-description: Bake high-to-low normal, base color and packed ambient occlusion, roughness and metallic maps with Blender Cycles. Use to prepare projection groups, choose ray distances, inspect missed rays and correct baking artifacts.
+description: Bake high-to-low normal, base color and packed ambient occlusion, roughness and metallic maps with Blender Cycles or a portable CPU worker. Use to prepare projection groups, choose ray distances, inspect missed rays and correct baking artifacts.
 ---
 
 # Texture Baking
 
-For a new end-to-end request, read the [shared workflow](../../docs/workflow.md). Run the environment check and planner from the plugin root. For a focused request use only the relevant steps.
+For end-to-end work read the [shared workflow](../../docs/workflow.md) in the full plugin. Resolve the plugin root two directories above this skill. For a skills-only copy without tools, use a full checkout for automation. Treat other skill names as handoffs and use the host's discovery mechanism.
+
+Run `python tools/modeling.py doctor` and `plan` from that root. When Blender must stay closed, pass `--backend portable` to doctor, plan and build. For static GLB assets without Blender, follow the [portable route](../../docs/portable.md) using `build --backend portable`. Skip Blender-specific examples in that case. Record unsupported operations and inspect outputs before accepting them.
 
 ## Prepare a disposable scene
 
@@ -33,7 +35,7 @@ Dimensions above are examples in scene units. Measure the greatest source offset
 - Compare masked bake coverage with the target UV raster. Black color alone cannot distinguish a missed ray from a black surface. Bake a white source pass for an unambiguous hit test.
 - Check normal direction on cylindrical parts, thin walls and coils. Scan the blue channel for back-facing projections, inspect the corresponding mesh region and rebake locally. When the source has no useful relief and rays cross adjacent surfaces, a neutral tangent normal on that region can be preferable. Keep the raw pass and document the exception.
 - Inspect seams, clipped bevels, padding, AO noise and mip behavior at the intended distance. Compare a clean high render and a baked low render with identical lighting and framing.
-- Keep the accumulated results, settings and paths. Supply maps to $pbr-texturing. A UV, tangent, triangulation or cage change requires a fresh bake.
+- Keep the accumulated results, settings and paths. Supply maps to `pbr-texturing`. A UV, tangent, triangulation or cage change requires a fresh bake.
 
 ## Projection groups
 
