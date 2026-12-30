@@ -11,6 +11,18 @@ Run `python tools/modeling.py doctor` and `plan` from that root. When Blender mu
 
 Work on copies. Record the source units, dimensions, rest pose, moving groups and closest intended camera. Save an editable version before applying modifiers. Specify whether the requested budget counts exported triangles per asset, per instance or across an assembly.
 
+## Decide what needs geometry before reducing the mesh
+
+Apply this pass to each distinct asset and each moving group in a batch. Preserve the editable high-poly master. Start from the simplest surface that holds the outline, fits and motion at the closest playable view. Treat the triangle budget as a ceiling. A successful simplification command can still leave redundant geometry.
+
+1. Orbit the object and check grazing angles, the underside, the open state and any inspection close-up. Keep actual through-holes, seams with visible gaps, grip clearance, hinges, contacts, deformation loops and removable parts. Keep a projection that casts an important independent shadow or has visible parallax. Record why a small feature needs geometry.
+2. **Bake shallow attached relief by default.** Group each inlay, emblem, rivet head, upholstery nail, shallow groove, raised strip or fine bevel with its actual receiving face on the same rigid part. Keep the high detail as a projection source. Remove its mesh and any supporting cuts from the low copy. A raised mark on each side of a box needs a receiver on each side. A working clasp still needs its moving lever, even when its screw heads can be baked.
+3. **Rebuild broad faces.** Remove coplanar interior loops, redundant rings, center fans and long slivers inherited from subdivision. For a padded seat, spend segments on the rolled perimeter and use a sparse crown. A flat four-corner center needs one quad before export, two triangles after. Preserve extra loops only for visible curvature, shading, deformation or an interface. Retest the silhouette after each reduction. A generic decimation ratio cannot make this decision for you.
+4. Share UVs only for matching shape, finish, grain orientation and projected detail. Rotate repeated legs so the ornament remains on the outside. Bake one representative, then transfer its UVs to the corresponding copies. Reserve separate space for asymmetry, unique wear and lightmaps. See `smart-uv-mapping`.
+5. Check every receiver with and without maps. The wireframe should show the supporting surface alone. The baked view should recover the original motif, material boundary and changing highlights under moving light. If a stamp vanishes, projects onto a neighboring rail or appears twice, correct its grouping, cage, texel density or UV orientation and rebake. Retain the smallest necessary shape where maps fail at the intended distance.
+
+For review, show matching high-poly, textured low-poly and reimported low-poly wireframe views. Include the previous wireframe when revising a dense mesh. Report triangle counts, texture sizes, deliberate UV reuse and visible compromises. A single hero render cannot validate the rest of a batch.
+
 ## Allocate the budget
 
 Static GLB optimization runs [detail-aware allocation](../../docs/detail-budget.md) automatically. Check `detail_budget` and `baked_relief` in the report. When repeated details must remain independent, use `--keep-parts`. Inspect the worst isolated projections and compare the actual asset from the nearest camera before accepting it.

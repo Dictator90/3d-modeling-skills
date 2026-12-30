@@ -33,6 +33,10 @@ hits = checks["sample_lift"](stationary, moving, (0, 0, 0.05), 101)
 
 The GLB helper counts indexed triangle primitives once per stored mesh. Compare instance counts separately if a mesh is reused. It checks declared texture slots, not the sampled pixels. Run a real import to verify data and inspect the resulting materials.
 
+## Check the cost of the visible detail
+
+For each distinct model in a batch, compare the exported wireframe, untextured mesh and baked result at the same camera. Flag dense radial fans on flat centers, support loops on straight spans, hidden decoration meshes, and relief retained both as geometry and as a bake. Verify that every intended mark appears on the correct facing surface at the target mip level. Inspect moving groups separately. If a small projection survives, document its effect on silhouette, contact, shadow, motion or inspection. Recheck the exported mesh after the fix. Report which views were inspected visually and which assets only passed automated checks.
+
 ## Report
 
 Provide a per-variant table, the source and export paths, map settings, known defects and same-camera comparisons. State whether the engine and target hardware were tested. Never infer frame time, draw calls or texture residency solely from file size.

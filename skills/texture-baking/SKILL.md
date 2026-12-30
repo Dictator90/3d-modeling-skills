@@ -15,6 +15,14 @@ Keep the native master and unmodified low mesh. Match rest pose, units and scale
 
 Build explicit source-to-target groups. Include small relief geometry such as grille holes with its backing. Split touching pieces or translate both sides of each group together on temporary copies. Isolated AO then covers only the group. Never bake removable objects or moving contacts permanently into the surface unless requested.
 
+## Project small relief onto its support
+
+Check the entire projected outline of each feature against its receiver. A shallow crest extending past a rim will be clipped even if every texel on the rim has a valid hit. Keep the exposed outline in geometry. For a fully contained repeated crest, first allocate more pixels to one shared island and check the smallest readable stroke at the intended mip level before increasing the whole atlas.
+
+Use the `low-poly-modeling` feature decisions. Record which high details feed each low surface. Check the footprint against the panel in the correct local frame. Select a receiver by surface coverage and motion, since the nearest object may be a narrow molding. Include the backing and all attached source materials in that projection. Keep the low surface continuous underneath. Use separate temporary cages for opposing faces or nearby hardware when rays cross. Keep clear glass and transmissive parts on appropriate materials.
+
+Transfer the design to base color, roughness and metallic as well as tangent-space normals. A sharp, flat-topped stamp with vertical walls may contribute no rim to a perpendicular normal bake. Check the rim under raking light. Use a bevel on a disposable projection copy or derive a filtered edge normal from measured height when needed. Preserve the original silhouette. Sample fine marks above delivery resolution when aliasing is visible, downsample in the correct color spaces and renormalize tangent normals. Record raw misses, repaired borders and unresolved pixels separately. Padding cannot restore a missing design.
+
 ## Project
 
 [project.py](scripts/project.py) supports opaque, direct Principled materials with a single active output and UV-driven textures. It changes scene selection, render settings, target slots and source material assignments. Use copies with independent data. Inspect unsupported procedural coordinates or layered shaders first. For position-dependent texturing, freeze mapping before separating groups.

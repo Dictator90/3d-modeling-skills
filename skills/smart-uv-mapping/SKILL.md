@@ -16,6 +16,8 @@ Run `python tools/modeling.py doctor` and `plan` from that root. When Blender mu
 - If only the color repeats, keep the unique normal or occlusion on a separate layout or use a tiling detail layer. A shared albedo does not justify sharing a contact shadow. Use decals for unique marks if feasible.
 - For trim sheets align the long axis with the repeat direction. Allow wrap only on repeatable tiles. For baked lighting supply a separate, unique, padded layout in 0–1 when required. Never copy a stacked channel as a lightmap.
 
+For baked ornament, compare the entire receiving surface and its attached details before sharing an island. Check which side faces outward on each rotated leg or repeating panel. Reuse a representative only when pattern direction, materials, UV handedness and intended shading agree. Keep unique clues, labels, wear and lighting data separate. Confirm the result on the textured assembly.
+
 ## Layout and checks
 
 1. Estimate required pixels from the closest viewing distance. Divide visible pixel span by physical length to get a starting pixels-per-unit target. Increase density on readable labels, reduce it under the base. Measure world-space area with transforms accounted for.

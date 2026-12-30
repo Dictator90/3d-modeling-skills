@@ -73,6 +73,8 @@ For each revision, output a side-by-side reference / baseline / candidate at a f
 
 Set acceptance targets per feature in advance based on reference quality and user requirement (do not invent universal thresholds). Compare earlier and later using identical samples: do not move the camera, crop, sample points, or threshold to manufacture improvement. Held-out checks prevent overfitting. If any target fails, identify its cause and do a targeted correction; report residual deviations honestly. A passing silhouette score alone never qualifies an exact match.
 
+For an optimized game version, hand off the named relief features and their supporting faces to `low-poly-modeling`. Preserve the reference detail on the master. Bake shallow emblems, rivets and trim on the corresponding low surfaces unless their silhouette or function needs geometry. Rebuild flat centers without dense support rings. Compare the baked result and the exported wireframe at the registered camera for each distinct asset.
+
 Keep the high-poly master, exports and small QA manifest/overlays. Do not make a low-poly bake unless requested or needed by the asset pipeline; for real-time assets check UV reuse, unique bake regions, texel density, cage coverage, tangent basis, normal detail and runtime cost separately. Do not claim engine import/playback without testing that engine.
 
 ## Continue to a game mesh
